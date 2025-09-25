@@ -255,6 +255,20 @@ resource "aws_api_gateway_method_response" "add_beneficiary_200" {
 
   }
 }
+resource "aws_api_gateway_integration_response" "add_beneficiary_integration_response_200" {
+  rest_api_id = aws_api_gateway_rest_api.api.id
+  resource_id = aws_api_gateway_resource.add_beneficiary.id
+  http_method = aws_api_gateway_method.add_beneficiary_post.http_method
+  status_code = "200"
+
+
+  response_templates = {
+    "application/json" = var.response_model_equals_integration_model ? local.passthrough_response_template : local.add_beneficiary_transform
+  }
+  depends_on = [
+    aws_api_gateway_integration.add_beneficiary_integration
+  ]
+}
 resource "aws_api_gateway_integration_response" "beneficiaries_integration_200" {
   rest_api_id = aws_api_gateway_rest_api.api.id
   resource_id = aws_api_gateway_resource.beneficiaries.id
@@ -373,7 +387,10 @@ resource "aws_api_gateway_deployment" "deployment" {
   depends_on = [
     aws_api_gateway_integration.add_beneficiary_integration,
     aws_api_gateway_integration.beneficiaries_integration,
-    aws_api_gateway_integration.initiate_transfer_integration
+    aws_api_gateway_integration.initiate_transfer_integration,
+    aws_api_gateway_integration_response.add_beneficiary_integration_response_200,
+    aws_api_gateway_integration_response.beneficiaries_integration_200,
+    aws_api_gateway_integration_response.initiate_transfer_integration_200
   ]
   rest_api_id = aws_api_gateway_rest_api.api.id
   description = "dev deployment"

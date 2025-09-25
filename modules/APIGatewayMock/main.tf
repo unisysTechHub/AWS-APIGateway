@@ -55,16 +55,18 @@ EOT
   }
 }
 
+
 resource "aws_api_gateway_method_response" "add_beneficiary_200_mock" {
   rest_api_id =aws_api_gateway_rest_api.api.id
   resource_id = aws_api_gateway_resource.add_beneficiary.id
-http_method   = "POST"
+http_method   = aws_api_gateway_integration.add_beneficiary_mock.http_method
   status_code = "200"
   response_models = {
     "application/json" = aws_api_gateway_model.beneficiary_response_model.name
 
   }
 }
+
 
 resource "aws_api_gateway_integration_response" "add_beneficiary_mock_200" {
   rest_api_id             = aws_api_gateway_rest_api.api.id
@@ -86,6 +88,59 @@ http_method   = "POST"
 }
 EOT
   }
+  depends_on = [ aws_api_gateway_integration.add_beneficiary_mock]
+}
+resource "aws_api_gateway_method" "beneficiaries_options" {
+  rest_api_id   = aws_api_gateway_rest_api.api.id
+  resource_id   = aws_api_gateway_resource.beneficiaries.id
+  http_method   = "OPTIONS"
+  authorization = "NONE"
+}
+
+resource "aws_api_gateway_integration" "beneficiaries_options_integration" {
+  rest_api_id = aws_api_gateway_rest_api.api.id
+  resource_id = aws_api_gateway_resource.beneficiaries.id
+  http_method = aws_api_gateway_method.beneficiaries_options.http_method
+  type        = "MOCK"
+
+  request_templates = {
+    "application/json" = "{\"statusCode\":200}"
+  }
+}
+# OPTIONS Integration (MOCK)
+resource "aws_api_gateway_method_response" "beneficiaries_options_method_response" {
+  rest_api_id = aws_api_gateway_rest_api.api.id
+  resource_id = aws_api_gateway_resource.beneficiaries.id
+  http_method = aws_api_gateway_method.beneficiaries_options.http_method
+  status_code = "200"
+
+  response_models = {
+    "application/json" = "Empty"
+  }
+
+  response_parameters = {
+    "method.response.header.Access-Control-Allow-Origin"  = true
+    "method.response.header.Access-Control-Allow-Methods" = true
+    "method.response.header.Access-Control-Allow-Headers" = true
+  }
+}
+
+
+resource "aws_api_gateway_integration_response" "beneficiaries_options_response" {
+  rest_api_id = aws_api_gateway_rest_api.api.id
+  resource_id = aws_api_gateway_resource.beneficiaries.id
+  http_method = aws_api_gateway_method.beneficiaries_options.http_method
+  status_code = "200"
+
+  response_parameters = {
+    "method.response.header.Access-Control-Allow-Origin"  = "'*'"
+    "method.response.header.Access-Control-Allow-Methods" = "'GET,POST,OPTIONS'"
+    "method.response.header.Access-Control-Allow-Headers" = "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+  }
+  depends_on = [
+    aws_api_gateway_integration.beneficiaries_options_integration,
+    aws_api_gateway_method_response.beneficiaries_options_method_response
+  ]
 }
 
 ####################
@@ -98,19 +153,7 @@ http_method   = "POST"
   authorization = "NONE"
 }
 
-resource "aws_api_gateway_integration" "beneficiaries_integration_mock" {
-  rest_api_id   = aws_api_gateway_rest_api.api.id
-  resource_id   = aws_api_gateway_resource.beneficiaries.id
-http_method   = "POST"
-  type                    = "MOCK"
-  request_templates = {
-    "application/json" = <<EOT
-{
-  "userid": "mockUser"
-}
-EOT
-  }
-}
+
 
 resource "aws_api_gateway_method_response" "beneficiaries_200_mock" {
   rest_api_id   = aws_api_gateway_rest_api.api.id
@@ -121,6 +164,27 @@ http_method   = aws_api_gateway_method.beneficiaries_gateway_method_mock.http_me
     "application/json" = aws_api_gateway_model.beneficiary_list_response_model.name
 
   }
+  response_parameters = {
+    "method.response.header.Access-Control-Allow-Origin"  = true
+    "method.response.header.Access-Control-Allow-Methods" = true
+    "method.response.header.Access-Control-Allow-Headers" = true
+  }
+  depends_on = [ aws_api_gateway_integration.beneficiaries_mock_integration ]
+}
+resource "aws_api_gateway_integration" "beneficiaries_mock_integration" {
+  rest_api_id             = aws_api_gateway_rest_api.api.id
+  resource_id             = aws_api_gateway_resource.beneficiaries.id
+  http_method             = aws_api_gateway_method.beneficiaries_gateway_method_mock.http_method
+  type                    = "MOCK"
+
+  request_templates = {
+    "application/json" = <<EOT
+{
+  "statusCode": 200
+}
+EOT
+  }
+
 }
 
 resource "aws_api_gateway_integration_response" "beneficiaries_integration_mock_200" {
@@ -131,25 +195,30 @@ resource "aws_api_gateway_integration_response" "beneficiaries_integration_mock_
   response_templates = {
     "application/json" = <<EOT
 {
-  "message": "Beneficiaries fetched successfully",
-  "responseCode": "200",
+     "message": "Beneficiaries fetched successfully [mock]",
+  "responseCode": "200 [mock]",
   "beneficiarylist": [
     {
-      "userId": "mockUser1",
-      "accountNumber": 1111111,
-      "bankName": "Mock Bank A",
-      "beneficiaryName": "Alice"
-    },
-    {
-      "userId": "mockUser2",
-      "accountNumber": 2222222,
-      "bankName": "Mock Bank B",
-      "beneficiaryName": "Bob"
+      "accountType": "Checking",
+      "transferType": "DomesticWire",
+      "country": "US",
+      "currency": "usd",
+      "accountNumber": 987654322,
+      "beneficiaryName": "John Doe [mock]",
+      "bankName": "ABC Bank",
+      "email": "johndoe@example.com",
+      "phoneNumber": "123-456-7890"
     }
-  ]
-}
+      ]
+    }
 EOT
   }
+ response_parameters = {
+  "method.response.header.Access-Control-Allow-Origin"  = "'*'"
+  "method.response.header.Access-Control-Allow-Methods" = "'GET,POST,OPTIONS'"
+  "method.response.header.Access-Control-Allow-Headers" = "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+}
+
 }
 
 ####################
@@ -165,7 +234,7 @@ http_method   = "POST"
 resource "aws_api_gateway_integration" "initiate_transfer_mock" {
     rest_api_id   = aws_api_gateway_rest_api.api.id
   resource_id   = aws_api_gateway_resource.initiate_transfer.id
-http_method   = "POST"
+http_method   = aws_api_gateway_method.initiate_transfer_post_mock.http_method
   type                    = "MOCK"
   request_templates = {
     "application/json" = <<EOT
@@ -179,7 +248,7 @@ EOT
 resource "aws_api_gateway_method_response" "initiate_transfer_200_mock" {
     rest_api_id   =aws_api_gateway_rest_api.api.id
   resource_id   = aws_api_gateway_resource.initiate_transfer.id
-http_method   = "POST"
+http_method   = aws_api_gateway_integration.initiate_transfer_mock.http_method
   status_code = "200"
   response_models = {
     "application/json" = aws_api_gateway_model.transaction_response_model.name
@@ -190,7 +259,7 @@ http_method   = "POST"
 resource "aws_api_gateway_integration_response" "initiate_transfer_i_response_mock_200" {
     rest_api_id   = aws_api_gateway_rest_api.api.id
   resource_id   = aws_api_gateway_resource.initiate_transfer.id
-http_method   = "POST"
+http_method   = aws_api_gateway_integration.initiate_transfer_mock.http_method
   status_code = aws_api_gateway_method_response.initiate_transfer_200_mock.status_code
   response_templates = {
     "application/json" = <<EOT
@@ -214,18 +283,78 @@ EOT
 resource "aws_api_gateway_deployment" "deployment_mock" {
   depends_on = [
     aws_api_gateway_integration.add_beneficiary_mock,
-    aws_api_gateway_integration.beneficiaries_integration_mock,
-    aws_api_gateway_integration.initiate_transfer_mock
+    aws_api_gateway_integration_response.add_beneficiary_mock_200,
+    aws_api_gateway_integration.beneficiaries_mock_integration,
+    aws_api_gateway_integration_response.beneficiaries_integration_mock_200,
+    aws_api_gateway_integration.initiate_transfer_mock,
+    aws_api_gateway_integration_response.initiate_transfer_i_response_mock_200,
+    aws_api_gateway_integration_response.beneficiaries_options_response
   ]
+
   rest_api_id = aws_api_gateway_rest_api.api.id
-  description = "mock deployment"
+  description = "Deployment for mock stage"
+  triggers = {
+    redeployment = sha1(jsonencode([
+      aws_api_gateway_method.add_beneficiary_gateway_method_mock.id,
+      aws_api_gateway_integration.add_beneficiary_mock.id,
+      aws_api_gateway_integration_response.add_beneficiary_mock_200.id,
+      aws_api_gateway_method.beneficiaries_gateway_method_mock.id,
+      aws_api_gateway_integration.beneficiaries_mock_integration.id,
+      aws_api_gateway_integration_response.beneficiaries_integration_mock_200.id,
+      aws_api_gateway_method.initiate_transfer_post_mock.id,
+      aws_api_gateway_integration.initiate_transfer_mock.id,
+      aws_api_gateway_integration_response.initiate_transfer_i_response_mock_200.id
+    ]))
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_api_gateway_stage" "mock" {
-  rest_api_id   =  aws_api_gateway_rest_api.api.id
-  deployment_id = aws_api_gateway_deployment.deployment_mock.id
   stage_name    = "mock"
+  rest_api_id   = aws_api_gateway_rest_api.api.id
+  deployment_id = aws_api_gateway_deployment.deployment_mock.id
+
+  access_log_settings {
+    destination_arn = aws_cloudwatch_log_group.api_gw_logs.arn
+    format = jsonencode({
+      requestId   = "$context.requestId"
+      ip          = "$context.identity.sourceIp"
+      caller      = "$context.identity.caller"
+      user        = "$context.identity.user"
+      requestTime = "$context.requestTime"
+      httpMethod  = "$context.httpMethod"
+      resourcePath= "$context.resourcePath"
+      status      = "$context.status"
+      protocol    = "$context.protocol"
+      responseLength = "$context.responseLength"
+    })
+  }
+
+ 
+  xray_tracing_enabled = true              # X-Ray tracing ✅
 }
+resource "aws_api_gateway_method_settings" "mock_all" {
+  rest_api_id = aws_api_gateway_rest_api.api.id
+  stage_name  = aws_api_gateway_stage.mock.stage_name
+
+  method_path = "*/*"   # Apply to all resources/methods
+
+  settings {
+    metrics_enabled    = true
+    logging_level      = "INFO"   # OFF | ERROR | INFO
+    data_trace_enabled = true
+  }
+}
+
+# CloudWatch log group for API Gateway logs
+resource "aws_cloudwatch_log_group" "api_gw_logs" {
+  name              = "/aws/apigateway/mock"
+  retention_in_days = 14
+}
+
 
 resource "aws_api_gateway_model" "beneficiary_response_model" {
   rest_api_id = aws_api_gateway_rest_api.api.id
